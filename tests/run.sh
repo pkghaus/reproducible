@@ -53,7 +53,7 @@ groups_failed=0
 # The count goes through a file because a variable incremented in a subshell
 # never reaches this scope. Update the number deliberately: that edit is
 # someone noticing it moved.
-EXPECTED_ASSERTIONS=196
+EXPECTED_ASSERTIONS=197
 TALLY="$(mktemp)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$TALLY" "$WORK"' EXIT
@@ -878,6 +878,9 @@ STUB
     # The dpkg builder downgrades the image itself, which breaks once a suite
     # has moved on; mmdebstrap builds the recorded environment instead.
     has "in a chroot made from the record" "--builder=mmdebstrap" "$out"
+    # The runner is not root, and a leg stops at its first package when it
+    # cannot delete that package's output.
+    has "and hands the output back to the input's owner" "chown -R --reference=/p /p/rebuilt" "$out"
     unstable_run="$(printf '%s\n' "$out" | sed "s#$stub##g")"
     printf 'Format: 1.0\nVersion: 1.0-1~haus13+1\n' > "$stub/in/x_1.0-1_amd64.buildinfo"
     out="$(PATH="$stub/bin:$PATH" "$ROOT/verify/rebuild.sh" "$stub/in" 2>&1)"
