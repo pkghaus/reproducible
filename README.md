@@ -61,9 +61,10 @@ curl -fsSLO $B/berry_0.1.13.orig.tar.gz
 debrebuild --builder=dpkg --buildresult=./rebuilt berry_0.1.13-4~haus13+1_amd64.buildinfo
 ```
 
-`verify/rebuild.sh` in this repo does the same thing inside a throwaway
-container, which is what the mmdebstrap builder and the `dcmd` removal
-described in its header make necessary.
+That changes the installed packages of the machine it runs on, which has to be
+the record's own suite. `verify/rebuild.sh` in this repo needs neither: it
+builds the recorded environment as a chroot inside a throwaway container, with
+debrebuild's mmdebstrap builder.
 
 ## How a verdict gets made
 

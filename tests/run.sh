@@ -53,7 +53,7 @@ groups_failed=0
 # The count goes through a file because a variable incremented in a subshell
 # never reaches this scope. Update the number deliberately: that edit is
 # someone noticing it moved.
-EXPECTED_ASSERTIONS=194
+EXPECTED_ASSERTIONS=196
 TALLY="$(mktemp)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$TALLY" "$WORK"' EXIT
@@ -859,7 +859,7 @@ case "$1" in
         [ "${DOCKER_BUILD_FAILS:-0}" = 1 ] || exit 0
         echo 'ERROR: failed to solve: exit code: 100' >&2
         exit 1 ;;
-    run) echo 'docker run reached' ;;
+    run) echo "docker run reached: $*" ;;
 esac
 STUB
     chmod +x "$stub/bin/docker"
@@ -875,6 +875,14 @@ STUB
     out="$(PATH="$stub/bin:$PATH" "$ROOT/verify/rebuild.sh" "$stub/in" 2>&1)"
     eq "a good image build goes on to the rebuild" "0" "$?"
     eq "and keeps its own output out of the log" "0" "$(printf '%s\n' "$out" | grep -c 'Unable to locate')"
+    # The dpkg builder downgrades the image itself, which breaks once a suite
+    # has moved on; mmdebstrap builds the recorded environment instead.
+    has "in a chroot made from the record" "--builder=mmdebstrap" "$out"
+    unstable_run="$(printf '%s\n' "$out" | sed "s#$stub##g")"
+    printf 'Format: 1.0\nVersion: 1.0-1~haus13+1\n' > "$stub/in/x_1.0-1_amd64.buildinfo"
+    out="$(PATH="$stub/bin:$PATH" "$ROOT/verify/rebuild.sh" "$stub/in" 2>&1)"
+    eq "with one image whatever the record's suite" "$unstable_run" \
+       "$(printf '%s\n' "$out" | sed "s#$stub##g")"
     rm -rf "$stub"
 
     # verify.sh end to end over two planned items, in a copy of the root
@@ -892,7 +900,7 @@ if [ "$pkg" = "$FAIL_AT" ]; then
     case "$FAIL_KIND" in
         image)
             echo 'E: Unable to locate package devscripts'
-            echo 'FATAL: could not build the verifier image pkghaus-verify:sid from debian:sid' >&2 ;;
+            echo 'FATAL: could not build the verifier image pkghaus-verify' >&2 ;;
         fetch) echo 'E: Failed to fetch http://snapshot.debian.org/archive/debian/x Connection timed out' ;;
     esac
     exit 1
